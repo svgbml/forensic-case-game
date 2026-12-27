@@ -4,6 +4,10 @@ Een spel met zes verzonnen forensische zaken. Je hebt een beperkt budget, kiest 
 
 *English: a game with six invented forensic cases. Choose tests within a budget, weigh the results against two hypotheses and approve the report. Use the English button at the top right.*
 
+<!-- screenshots:start -->
+<img src="docs/screenshots/case.png" alt="Een zaak met twee hypothesen, het budget en de sporen" width="1200">
+<!-- screenshots:end -->
+
 ## Gebruiken
 
 1. Download `Forensic-Case-Game.html` bij [Releases](../../releases/latest).

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- CSP -->
+<title>Sporenzaak</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <strong data-t="app"></strong>
+  <nav>
+    <button type="button" id="clear" data-t="clear"></button>
+    <button type="button" id="help" data-t="help"></button>
+    <button type="button" id="lang"></button>
+  </nav>
+</header>
+<div id="update" role="status" hidden>
+  <p id="updateText"></p>
+  <button type="button" id="updateInstall" class="act" data-t="updateInstall"></button>
+  <button type="button" id="updateLater" data-t="updateLater"></button>
+</div>
+<p id="status" role="status"></p>
+<main>
+  <section id="home">
+    <div class="intro">
+      <div>
+        <h1 data-t="homeTitle"></h1>
+        <p data-t="homeText"></p>
+        <button type="button" id="example" class="act"></button>
+      </div>
+      <div class="sheet try">
+        <h2 data-t="tryTitle"></h2>
+        <p data-t="tryText"></p>
+        <div id="tryScale"></div>
+        <p id="trySays" role="status"></p>
+      </div>
+    </div>
+    <h2 data-t="cases"></h2>
+    <ol id="cases"></ol>
+    <form id="codeForm">
+      <label for="code" data-t="codeLabel"></label>
+      <div class="row"><input id="code" autocomplete="off" spellcheck="false" maxlength="8" placeholder="3-K7PM"><button data-t="codeOpen"></button></div>
+      <p id="codeState" role="alert"></p>
+    </form>
+  </section>
+
+  <section id="case" hidden>
+    <div class="file">
+      <div class="head">
+        <h1 id="title"></h1>
+        <p class="code"><span id="caseCode"></span> <button type="button" id="copy" class="plain"></button></p>
+      </div>
+      <p id="story"></p>
+      <dl class="hyp">
+        <div class="one"><dt data-t="h1"></dt><dd id="hyp1"></dd></div>
+        <div class="two"><dt data-t="h2"></dt><dd id="hyp2"></dd></div>
+      </dl>
+    </div>
+
+    <div id="lab">
+      <div class="purse">
+        <p><b id="left"></b> <span id="ofBudget"></span></p>
+        <div class="meter" aria-hidden="true"><i id="meter"></i></div>
+        <button type="button" id="toReport" class="act" data-t="toReport"></button>
+      </div>
+      <h2 data-t="evidence"></h2>
+      <div id="items"></div>
+    </div>
+
+    <div id="report" hidden>
+      <div id="score" class="sheet" tabindex="-1"></div>
+      <div class="head"><h2 data-t="reportTitle"></h2><button type="button" id="toLab" data-t="toLab"></button></div>
+      <p id="reportText" data-t="reportText"></p>
+      <div id="findings"></div>
+      <div class="sheet" id="total"></div>
+      <div class="sheet" id="claims"></div>
+      <div id="after"></div>
+      <div class="send" id="sendBar"><button type="button" id="send" class="act" data-t="send"></button><span id="todo" role="status"></span></div>
+    </div>
+  </section>
+</main>
+<dialog id="about" aria-labelledby="aboutTitle">
+  <h2 id="aboutTitle" data-t="help"></h2>
+  <h3 data-t="limitsTitle"></h3><ul id="limits"></ul>
+  <h3 data-t="networkTitle"></h3><p id="network"></p>
+  <div id="updates">
+    <h3 data-t="updateTitle"></h3>
+    <label class="check"><input type="checkbox" id="updateAuto"><span data-t="updateAuto"></span></label>
+    <div class="row"><button type="button" id="updateCheck" data-t="updateCheck"></button><a id="updatePage" target="_blank" rel="noreferrer" data-t="updatePage"></a></div>
+    <p id="updateState" role="status"></p>
+  </div>
+  <p><label><span data-t="theme"></span> <select id="theme"></select></label></p>
+  <h3 data-t="sources"></h3><ul id="aboutSources"></ul>
+  <form method="dialog"><button class="act" data-t="close"></button></form>
+</dialog>
+<script src="tool.js"></script>
+<script src="kit-text.js"></script>
+<script src="kit.js"></script>
+<script src="cases.js"></script>
+<script src="game.js"></script>
+<script src="text.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

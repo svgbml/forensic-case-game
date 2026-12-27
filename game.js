@@ -1,0 +1,108 @@
+'use strict';
+// The rules, without a screen. A play is { code, done: [test id, ...], marks: { test id: step }, total: step, claims: [true/false, ...], sent }.
+// Steps run from 3 (at least 100 times more probable if hypothesis 1 is true) through 0 to -3 (the same for hypothesis 2).
+globalThis.Game = (() => {
+  const DIGITS = '23456789ABCDEFGHJKMNPQRSTVWXYZ'; // nothing that is easily misread
+  const POINTS = { choice: 30, marks: 35, total: 15, claims: 20 };
+  const LIMITS = [2, 10, 100]; // borders of the NFI terms; everything above 100 is one step here
+
+  const hash = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
+  function random(seed) { // mulberry32
+    let a = hash(seed);
+    return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  const newCode = (index, rnd = Math.random) => `${index + 1}-${Array.from({ length: 4 }, () => DIGITS[Math.floor(rnd() * DIGITS.length)]).join('')}`;
+  function readCode(text) {
+    const s = text.toUpperCase().replace(/[\s-]/g, '');
+    const ok = s.length === 5 && CASES[s[0] - 1] && [...s.slice(1)].every((c) => DIGITS.includes(c));
+    return ok ? `${s[0]}-${s.slice(1)}` : null;
+  }
+
+  // The code fixes which hypothesis is true and what every test will show, whatever order they are done in.
+  function open(code) {
+    const base = CASES[code[0] - 1], truth = random(`${code} truth`)() < 0.5 ? 0 : 1, result = {};
+    for (const t of base.tests) {
+      let x = random(`${code} ${t.id}`)();
+      const i = t.out.findIndex((o) => (x -= o[truth]) < 0);
+      result[t.id] = i < 0 ? t.out.length - 1 : i;
+    }
+    return { ...base, code, truth, result, test: Object.fromEntries(base.tests.map((t) => [t.id, t])) };
+  }
+
+  const spent = (c, done) => done.reduce((s, id) => s + c.test[id].cost, 0);
+  const sampleLeft = (c, done, item) => c.items[item].amount - done.reduce((s, id) => s + (c.test[id].item === item ? c.test[id].use ?? 0 : 0), 0);
+  const spoiledBy = (c, done, id) => done.slice(0, done.includes(id) ? done.indexOf(id) : undefined).find((d) => c.test[d].harms?.includes(id)) ?? null;
+  /** Why a test cannot be ordered now: null when it can. */
+  function blocked(c, done, id) {
+    const t = c.test[id];
+    if (done.includes(id)) return { why: 'done' };
+    const first = [...(t.needs ?? []), ...(t.onlyIf ? [t.onlyIf[0]] : [])].find((n) => !done.includes(n));
+    if (first) return { why: 'first', test: first };
+    if (t.onlyIf && c.result[t.onlyIf[0]] !== t.onlyIf[1]) return { why: 'pointless', test: t.onlyIf[0] };
+    if (t.use && sampleLeft(c, done, t.item) < t.use) return { why: 'sample' };
+    if (spent(c, done) + t.cost > c.budget) return { why: 'money' };
+    return null;
+  }
+
+  const ratio = (c, id) => { const [a, b] = c.test[id].out[c.result[id]]; return a / b; };
+  function stepOf(lr) { const size = Math.max(lr, 1 / lr), n = LIMITS.filter((x) => size >= x).length; return lr < 1 ? -n || 0 : n; }
+  const valid = (c, done) => done.filter((id) => !spoiledBy(c, done, id));
+  /** The tests that count towards the total: of a group only the strongest. */
+  function counted(c, done) {
+    const size = (id) => Math.abs(Math.log(ratio(c, id))), list = valid(c, done);
+    return list.filter((id) => !c.test[id].group || !list.some((o) => o !== id && c.test[o].group === c.test[id].group && (size(o) > size(id) || (size(o) === size(id) && o < id))));
+  }
+  const totalRatio = (c, done) => counted(c, done).reduce((p, id) => p * ratio(c, id), 1);
+
+  // How much a test is expected to tell, before the result is known. Above a factor 1000 more does not count.
+  const worth = (t) => t.out.reduce((s, [a, b]) => s + ((a + b) / 2) * Math.min(3, Math.abs(Math.log10(a / b))), 0);
+  function planWorth(c, ids) {
+    const groups = {};
+    ids.forEach((id) => { const k = c.test[id].group ?? id; groups[k] = Math.max(groups[k] ?? 0, worth(c.test[id])); });
+    return Object.values(groups).reduce((a, b) => a + b, 0);
+  }
+  /** The set of tests with the highest expected value that fits the budget and the samples, in an order that spoils nothing. */
+  function bestPlan(c) {
+    let best = { ids: [], worth: 0, cost: 0 };
+    const visit = (done) => {
+      const w = planWorth(c, valid(c, done)), cost = spent(c, done);
+      if (w > best.worth + 1e-9 || (Math.abs(w - best.worth) < 1e-9 && cost < best.cost)) best = { ids: done, worth: w, cost };
+      for (const t of c.tests) if (!blocked(c, done, t.id) && !spoiledBy(c, [...done, t.id], t.id)) visit([...done, t.id]);
+    };
+    visit([]);
+    return best;
+  }
+
+  /** 1 when right, half when one step off. A ratio within a factor 1.5 of a border is right on both sides. */
+  function near(mark, lr) {
+    if ([lr, lr * 1.5, lr / 1.5].some((x) => stepOf(x) === mark)) return 1;
+    return Math.abs(mark - stepOf(lr)) === 1 ? 0.5 : 0;
+  }
+  const exact = (mark, lr) => (mark === stepOf(lr) ? 1 : Math.abs(mark - stepOf(lr)) === 1 ? 0.5 : 0);
+  function score(c, play) {
+    const list = valid(c, play.done), best = bestPlan(c);
+    const part = {
+      choice: best.worth ? Math.min(1, planWorth(c, list) / best.worth) : 0,
+      marks: list.length ? list.reduce((s, id) => s + exact(play.marks[id], ratio(c, id)), 0) / list.length : 0,
+      total: list.length ? near(play.total, totalRatio(c, play.done)) : 0,
+      claims: c.claims.filter(([right], i) => play.claims[i] === right).length / c.claims.length,
+    };
+    const points = Object.fromEntries(Object.entries(part).map(([k, v]) => [k, Math.round(v * POINTS[k])]));
+    return { points, sum: Object.values(points).reduce((a, b) => a + b, 0), best };
+  }
+  /** Everything filled in? */
+  const complete = (c, play) => play.done.length > 0 && valid(c, play.done).every((id) => Number.isInteger(play.marks[id])) && Number.isInteger(play.total) && c.claims.every((_, i) => typeof play.claims[i] === 'boolean');
+  /** Checks a saved play, because the browser storage may hold anything. Returns null when it cannot be used. */
+  function restore(p) {
+    const code = p && typeof p.code === 'string' && readCode(p.code);
+    if (!code || !Array.isArray(p.done)) return null;
+    const c = open(code), done = [];
+    for (const id of p.done) { if (!c.test[id] || blocked(c, done, id)) return null; done.push(id); }
+    const step = (n) => (Number.isInteger(n) && Math.abs(n) <= 3 ? n : undefined);
+    const play = { code, done, marks: {}, total: step(p.total), claims: c.claims.map((_, i) => (typeof p.claims?.[i] === 'boolean' ? p.claims[i] : null)), view: p.view === 'report' && done.length ? 'report' : 'lab' };
+    done.forEach((id) => { const m = step(p.marks?.[id]); if (m !== undefined) play.marks[id] = m; });
+    play.sent = !!p.sent && complete(c, play);
+    return play;
+  }
+  return { POINTS, newCode, readCode, open, spent, sampleLeft, spoiledBy, blocked, ratio, stepOf, valid, counted, totalRatio, worth, planWorth, bestPlan, score, complete, restore };
+})();

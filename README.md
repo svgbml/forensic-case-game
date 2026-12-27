@@ -1,0 +1,58 @@
+# Sporenzaak
+
+Een spel met zes verzonnen forensische zaken. Je hebt een beperkt budget, kiest welk onderzoek je laat doen, weegt wat elke uitslag zegt en keurt het rapport. De score gaat over je redenering, niet over wie het deed.
+
+*English: a game with six invented forensic cases. Choose tests within a budget, weigh the results against two hypotheses and approve the report. Use the English button at the top right.*
+
+## Gebruiken
+
+1. Download `Forensic-Case-Game.html` bij [Releases](../../releases/latest).
+2. Dubbelklik op het bestand. Het opent in je browser.
+3. Kies een zaak, of vul de zaakcode van iemand anders in.
+
+Installeren is niet nodig.
+
+## Wat het kan
+
+- Zes zaken: glas en bloed, alcohol na een ongeluk, brand, een steekpartij, schotresten en een skelet
+- Elke zaak heeft meerdere verlopen. Een zaakcode zoals `3-K7PM` geeft op elke computer hetzelfde verloop, dus je kunt een zaak samen doen
+- Monsters raken op, en in de verkeerde volgorde wist het ene onderzoek het spoor voor het andere
+- Nabespreking met de berekening per uitslag, de betere onderzoekskeuze en bronnen om verder te lezen
+- Je voortgang en beste scores blijven bewaard in je browser
+
+## Hoe de score werkt
+
+| Onderdeel | Punten | Hoe |
+| --- | --- | --- |
+| Keuze van onderzoek | 30 | de verwachte informatie van jouw keuze, vergeleken met de beste keuze binnen het budget. Berekend zonder de uitslagen, dus geluk telt niet mee |
+| Uitslagen wegen | 35 | het juiste vak op de meetlat; één vak ernaast geeft de helft |
+| Alles samen wegen | 15 | hetzelfde, voor de vermenigvuldigde verhoudingen |
+| Zinnen in het rapport | 20 | vier zinnen: mag dit in het rapport of niet? |
+
+De vakken op de meetlat volgen de waarschijnlijkheidstermen van het NFI ([vakbijlage mitochondriaal DNA, 2025, p. 5](https://www.forensischinstituut.nl/sites/default/files/bijlage/2026-01/Vakbijlage-humaan-mitochondriaal-DNA-onderzoek-v5-2025.pdf)). Alles boven 100 keer is hier één vak. De [ENFSI-richtlijn](https://roebuckforensics.com.au/wp-content/uploads/2024/07/ENFSI-Guideline.pdf) legt uit waarom een rapport de kans op de bevinding geeft, en niet de kans op de hypothese.
+
+## Internet en updates
+
+Het spel stuurt niets over jou of je antwoorden weg. Het kijkt hoogstens één keer per dag bij GitHub of er een nieuwe versie is; uitzetten kan bij *Uitleg*. Met *Bijwerken* vervangt het zichzelf in Chrome en Edge. In andere browsers download je zo het nieuwe bestand.
+
+## Waar je op moet letten
+
+- Alle zaken, mensen, prijzen en kansen zijn verzonnen. Gebruik de getallen niet in echt werk. De bronnen gaan over het onderwerp, niet over deze getallen.
+- Het spel rekent met twee hypothesen en met losse uitslagen. Echte zaken hebben vaak meer verklaringen en meer samenhang.
+- Bij twee metingen aan hetzelfde monster telt alleen de sterkste. Dat is een vereenvoudiging.
+- Nog niet nagekeken door een docent of forensisch deskundige.
+- Getest in Chromium, op computer- en telefoonformaat. Niet getest in Firefox en Safari.
+
+## Voor ontwikkelaars
+
+JavaScript in één HTML-bestand, omdat het spel dan op elke computer opent zonder installatie. Er zijn geen dependencies. `cases.js` bevat de zaken, `game.js` de spelregels, `app.js` het scherm en `text.js` de overige teksten. De bestanden die met `kit` beginnen komen uit [tool-starter](https://github.com/svgbml/tool-starter).
+
+```
+node --test       # tests
+node build.js     # maakt dist/Forensic-Case-Game.html
+node look.js      # speelt een zaak in een browser en maakt schermafbeeldingen (heeft Playwright nodig)
+```
+
+Een zaak toevoegen: zet die achteraan in `CASES`. De tests controleren of de kansen kloppen, of de getallen in de tekst staan en of het budget krap genoeg is. Andere kansen in een bestaande zaak veranderen het verloop van codes die al gedeeld zijn.
+
+Nieuwe versie uitbrengen: verhoog `version` in `tool.js` en start bij *Actions* de workflow *Release*. Die maakt de release en zet het programma op de branch `program`, waar de updater kijkt. De updater werkt alleen als de repository openbaar is.

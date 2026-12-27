@@ -1,0 +1,7 @@
+{
+  "build": "node build.js",
+  "page": "dist/Forensic-Case-Game.html",
+  "shots": [
+    { "name": "case", "alt": "Een zaak met twee hypothesen, het budget en de sporen", "steps": [{ "type": "#code", "text": "4-K7PM" }, { "click": "#codeForm button" }, { "wait": "#items" }] }
+  ]
+}

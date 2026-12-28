@@ -46,11 +46,11 @@ main { padding-bottom: 4rem; }
 .intro p { font-size: 1.08rem; margin: 1rem 0 1.4rem; }
 .intro .try p { font-size: 1rem; margin: .6rem 0; }
 #trySays { min-height: 3.1em; }
-#cases { list-style: none; margin: .8rem 0 2rem; padding: 0; background: var(--sheet); }
-#cases li + li { border-top: 1px solid var(--line); }
-#cases button { display: grid; grid-template-columns: auto 1fr auto; gap: 1.2rem; align-items: center; width: 100%; padding: .9rem 1.4rem; border: 0; background: none; text-align: left; }
-#cases button:hover { background: var(--soft); }
-#cases strong { display: block; font: 600 1.2rem/1.2 var(--head); }
+#cases, #packs { list-style: none; margin: .8rem 0 2rem; padding: 0; background: var(--sheet); }
+#cases li + li, #packs li + li { border-top: 1px solid var(--line); }
+#cases button, #packs button { display: grid; grid-template-columns: auto 1fr auto; gap: 1.2rem; align-items: center; width: 100%; padding: .9rem 1.4rem; border: 0; background: none; text-align: left; }
+#cases button:hover, #packs button:hover { background: var(--soft); }
+#cases strong, #packs strong { display: block; font: 600 1.2rem/1.2 var(--head); }
 .what span, .facts { color: var(--dim); }
 .facts { display: grid; text-align: right; font-variant-numeric: tabular-nums; }
 .tent { display: grid; place-items: end center; width: 3rem; height: 2.7rem; padding-bottom: .15rem; background: var(--mark); color: #17212a; font-size: 1.6rem; font-weight: 700; clip-path: polygon(18% 0, 82% 0, 100% 100%, 0 100%); }
@@ -133,6 +133,16 @@ main { padding-bottom: 4rem; }
 .buy span { color: var(--dim); }
 .result { padding: .6rem .9rem; background: var(--soft); border-left: 5px solid var(--mark); }
 
+/* linked scenes */
+#questions h2 { font-size: 1.2rem; margin-top: 1.4rem; }
+#questions h2 + .hyp, .question .hyp { margin-top: .5rem; }
+#scenes { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .2rem 1.4rem; }
+#scenes button { padding: .2rem 0; }
+.scene { margin-top: 2.4rem; }
+.scene > h2, .question > h2 { scroll-margin-top: 9rem; outline-offset: 4px; }
+.asks { margin: .15rem 0 0; color: var(--dim); font-weight: 600; }
+.question { margin-top: 2.4rem; }
+
 /* the scale */
 .scale { min-width: 0; margin: 1rem 0 0; padding: 0; border: 0; }
 .ends { display: flex; justify-content: space-between; font: 600 1rem var(--head); }
@@ -153,7 +163,7 @@ main { padding-bottom: 4rem; }
 .says { font-weight: 600; min-height: 1.5em; }
 
 /* report */
-#findings .sheet, #total, #claims, #after .sheet { margin: 1rem 0; }
+#findings .sheet, #claims, #after .sheet { margin: 1rem 0; }
 .info { color: var(--dim); }
 .claim { margin: 1rem 0 0; padding: 0; border: 0; min-width: 0; }
 .claim legend { padding: 0; max-width: 72ch; }
@@ -189,9 +199,10 @@ select { min-height: 2.2rem; background: var(--sheet); }
   .sheet { padding: 1rem; }
   .item { grid-template-columns: 3rem 1fr; padding: 1rem; }
   .tests { grid-column: 1 / -1; }
-  #cases button { grid-template-columns: auto 1fr; gap: .3rem 1rem; padding: .8rem 1rem; }
+  #cases button, #packs button { grid-template-columns: auto 1fr; gap: .3rem 1rem; padding: .8rem 1rem; }
   .facts { grid-column: 2; display: flex; flex-wrap: wrap; gap: 0 1rem; text-align: left; }
   .purse { grid-template-columns: 1fr auto; gap: .5rem; padding: .6rem 1rem; }
+  #scenes { gap: 0 1.1rem; }
   .purse .meter { grid-row: 2; grid-column: 1 / -1; }
   .boxes label { font-size: .7rem; letter-spacing: -.02em; }
   nav { margin-left: -.7rem; }

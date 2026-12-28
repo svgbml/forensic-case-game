@@ -7,7 +7,7 @@
 // All chances are invented for the game. The info text must give the player enough to work them out.
 // Changing chances or the order of tests changes the course of case codes that were already shared.
 globalThis.SOURCES = {
-  nfi: ['NFI, Vakbijlage humaan mitochondriaal DNA-onderzoek, v5 (2025), p. 5', 'https://www.forensischinstituut.nl/sites/default/files/bijlage/2026-01/Vakbijlage-humaan-mitochondriaal-DNA-onderzoek-v5-2025.pdf'],
+  nfi: ['NFI, Vakbijlage humaan mitochondriaal DNA-onderzoek, v5 (2025), p. 5', 'https://www.forensischinstituut.nl/vakbijlage/humaan-mitochondriaal-dna-onderzoek'],
   enfsi: ['ENFSI Guideline for Evaluative Reporting in Forensic Science', 'https://roebuckforensics.com.au/wp-content/uploads/2024/07/ENFSI-Guideline.pdf'],
   taylor: ['Taylor et al. 2018, activity level propositions', 'https://doi.org/10.1016/j.fsigen.2018.06.001'],
   roux: ['Roux et al. 2001, glass in footwear of the public', 'https://doi.org/10.1016/s0379-0738(00)00355-8'],
@@ -25,6 +25,13 @@ globalThis.SOURCES = {
   charles: ['Charles & Geusens 2012, gunshot residue transfer during arrest', 'https://doi.org/10.1016/j.forsciint.2011.08.022'],
   blau: ['Blau et al. 2023, identifiers in victim identification', 'https://doi.org/10.1016/j.forsciint.2023.111615'],
   lynnerup: ['Lynnerup et al. 2010, year of birth from radiocarbon', 'https://doi.org/10.1016/j.forsciint.2010.03.026'],
+  hefetz: ['Hefetz et al. 2016, linking scenes of crime with fingerprints', 'https://doi.org/10.1016/j.forsciint.2016.03.003'],
+  carrara: ['Carrara et al. 2023, DNA transfer with gloves in burglary simulations', 'https://doi.org/10.1016/j.fsigen.2022.102823'],
+  richetelli: ['Richetelli et al. 2020, accuracy of footwear conclusions', 'https://doi.org/10.1111/1556-4029.14551'],
+  macziewski: ['Macziewski et al. 2017, toolmark comparisons at different angles', 'https://doi.org/10.1111/1556-4029.13342'],
+  cohen: ['Cohen et al. 2025, livor mortis and what it depends on', 'https://doi.org/10.7759/cureus.90760'],
+  creamer: ['Creamer et al. 2003, substances that interfere with luminol', 'https://doi.org/10.1002/bio.723'],
+  stoney: ['Stoney et al. 2016, loss and replacement of particles on footwear', 'https://doi.org/10.1016/j.forsciint.2016.11.015'],
 };
 
 globalThis.CASES = [

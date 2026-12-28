@@ -1,0 +1,3 @@
+- Twee grote zaken met drie plekken die samenhangen: "Drie inbraken in één week" en "Het lichaam bij de plas". Eén budget voor alles, en een aparte weging per vraag.
+- Zelfgemaakte zaken worden nu elk apart bewaard. Zaken uit 1.1.0 gaan vanzelf mee.
+- De link naar de vakbijlage van het NFI werkt weer.

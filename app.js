@@ -15,21 +15,26 @@ const save = () => remember('play', play);
 const link = ([text, href]) => el('li', {}, el('a', { href, target: '_blank', rel: 'noreferrer' }, text));
 
 // ---------- own cases ----------
+// Each case has its own place in the storage, own:<id> = { at, case }. A tab that does not see the others can then never overwrite them.
+function ownKey(id) { return `own:${id}`; }
+function moveOld() { // version 1.1 kept all cases in one list
+  const old = recall('own');
+  if (Array.isArray(old) && old.every((x, at) => typeof x?.id !== 'string' || recall(ownKey(x.id)) || remember(ownKey(x.id), { at, case: x.case }))) localStorage.removeItem(`${TOOL.id}:own`);
+}
 function syncOwn() { // reads the storage again, because another tab may have changed it
-  const saved = recall('own', []);
-  own = (Array.isArray(saved) ? saved : []).filter((x) => typeof x?.id === 'string').map((x) => ({ id: x.id, data: Own.clean(x.case) }));
+  const start = `${TOOL.id}:own:`;
+  let keys = [];
+  try { moveOld(); keys = Object.keys(localStorage).filter((k) => k.startsWith(start)); } catch { /* the browser blocks storage */ }
+  own = keys.map((k) => { const x = recall(k.slice(TOOL.id.length + 1), {}); return { id: k.slice(start.length), at: Number(x.at) || 0, data: Own.clean(x.case) }; }).sort((x, y) => x.at - y.at || (x.id < y.id ? -1 : 1));
   const done = own.filter((x) => Own.ready(x.data));
   Game.useOwn(done.map((x) => Own.compile(x.data))).forEach((key, i) => { done[i].key = key; });
 }
-function storeOwn(id, data, at) { // data null removes the case
-  syncOwn();
-  const i = own.findIndex((x) => x.id === id);
-  if (!data) own.splice(i, i < 0 ? 0 : 1);
-  else if (i >= 0) own[i] = { id, data }; else own.splice(at ?? own.length, 0, { id, data });
-  const ok = remember('own', own.map((x) => ({ id: x.id, case: x.data })));
+function storeOwn(id, data, at = own.find((x) => x.id === id)?.at ?? Date.now()) {
+  const ok = remember(ownKey(id), { at, case: data });
   syncOwn();
   return ok;
 }
+function dropOwn(id) { localStorage.removeItem(`${TOOL.id}:${ownKey(id)}`); syncOwn(); }
 const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), (n) => n.toString(16).padStart(2, '0')).join('');
 const titleOf = (k) => k.title.trim() || t('untitled');
 const saveFile = (k) => download(Own.fileName(k, t('fileFallback')), Own.pack(k), 'application/json');
@@ -63,13 +68,19 @@ function render() { // called at the start and after a change of language
   $('copy').textContent = t('copy');
   $('editThis').hidden = !c.own;
   $('story').textContent = L(c.story);
-  $('hyp1').textContent = L(c.h[0]);
-  $('hyp2').textContent = L(c.h[1]);
+  $('questions').replaceChildren(...c.questions.map((x, q) => el('div', {}, ...(c.scenes ? [el('h2', {}, questionName(q))] : []), pairOf(q))));
   const lab = play.view === 'lab' && !play.sent;
   $('lab').hidden = !lab;
   $('report').hidden = lab;
+  $('questions').hidden = !!c.scenes && !lab; // the report repeats them per question
+  $('packNote').hidden = !c.scenes || !lab;
   if (lab) renderLab(); else renderReport();
 }
+
+const questionName = (q) => t('questionAt', { n: q + 1, name: L(c.questions[q].name) });
+const pairOf = (q) => el('dl', { className: 'hyp' }, ...c.questions[q].h.map((x, i) => el('div', { className: i ? 'two' : 'one' }, el('dt', {}, t(i ? 'h2' : 'h1')), el('dd', {}, L(x)))));
+/** What newCode needs for another course of this case, and the name under which the best score is kept. */
+const caseKey = () => (/^\d$/.test(c.key) ? c.key - 1 : c.key);
 
 function renderHome() {
   syncOwn();
@@ -81,14 +92,16 @@ function renderHome() {
   renderTry();
   const best = recall('best', {});
   renderOwn(best);
-  $('cases').replaceChildren(...CASES.map((k, i) => el('li', {}, el('button', { type: 'button', onclick: () => begin(Game.newCode(i)) },
-    el('span', { className: 'tent' }, String(i + 1)),
+  const row = (k, i, sign) => el('li', {}, el('button', { type: 'button', onclick: () => begin(Game.newCode(i)) },
+    el('span', { className: 'tent' }, sign),
     el('span', { className: 'what' }, el('strong', {}, L(k.title)), el('span', {}, L(k.field))),
-    el('span', { className: 'facts' }, el('span', {}, t('budgetOf', { n: euro(k.budget) })), el('span', {}, best[i] === undefined ? t('never') : t('best', { n: best[i] })))))));
+    el('span', { className: 'facts' }, el('span', {}, t('budgetOf', { n: euro(k.budget) })), el('span', {}, best[i] === undefined ? t('never') : t('best', { n: best[i] })))));
+  $('cases').replaceChildren(...CASES.map((k, i) => row(k, i, String(i + 1))));
+  $('packs').replaceChildren(...PACKS.map((k, i) => row(k, 'AB'[i], 'AB'[i])));
 }
 function renderOwn(best) {
   $('ownCases').hidden = !own.length;
-  $('ownCases').replaceChildren(...own.map((x, i) => el('li', {},
+  $('ownCases').replaceChildren(...own.map((x) => el('li', {},
     el('button', { type: 'button', className: 'open', onclick: () => (x.key ? begin(Game.newCode(x.key)) : openEditor(x.id)) },
       el('span', { className: 'what' }, el('strong', {}, titleOf(x.data)), el('span', {}, x.key ? x.data.field : t('unfinished'))),
       ...(x.key ? [el('span', { className: 'facts' }, el('span', {}, t('budgetOf', { n: euro(x.data.budget) })), el('span', {}, best[x.key] === undefined ? t('never') : t('best', { n: best[x.key] })))] : [])),
@@ -96,9 +109,9 @@ function renderOwn(best) {
       el('button', { type: 'button', onclick: () => openEditor(x.id) }, t('edit')),
       el('button', { type: 'button', onclick: () => saveFile(x.data) }, t('saveFile')),
       el('button', { type: 'button', onclick: () => {
-        storeOwn(x.id, null);
+        dropOwn(x.id);
         renderHome();
-        ownSays(t('removed', { title: titleOf(x.data) }), el('button', { type: 'button', className: 'plain', onclick: () => { storeOwn(x.id, x.data, i); renderHome(); ownSays(''); } }, t('undo')));
+        ownSays(t('removed', { title: titleOf(x.data) }), el('button', { type: 'button', className: 'plain', onclick: () => { storeOwn(x.id, x.data, x.at); renderHome(); ownSays(''); } }, t('undo')));
       } }, t('remove'))))));
   $('copyFrom').replaceChildren(el('option', { value: '' }, t('emptyCase')), ...CASES.map((k, i) => el('option', { value: i }, t('copyOf', { title: L(k.title) }))));
 }
@@ -134,15 +147,23 @@ function renderLab() {
   $('meter').style.width = `${(100 * left) / c.budget}%`;
   $('toReport').disabled = !play.done.length;
   $('toReport').title = play.done.length ? '' : t('needOne');
-  $('items').replaceChildren(...c.items.map((item, i) => el('article', { className: 'item' },
+  const itemRow = (item, i) => el('article', { className: 'item' },
     el('span', { className: 'tent' }, String(i + 1)),
     el('div', { className: 'about' }, el('h3', {}, L(item.name)), el('p', {}, L(item.text)),
       ...(item.amount ? [el('p', { className: 'amount' }, t('sample', { n: Game.sampleLeft(c, play.done, i), all: item.amount }))] : [])),
-    el('div', { className: 'tests' }, ...c.tests.filter((x) => x.item === i).map(testRow)))));
+    el('div', { className: 'tests' }, ...c.tests.filter((x) => x.item === i).map(testRow)));
+  const rows = c.items.map(itemRow);
+  $('items').replaceChildren(...(c.scenes ? c.scenes.map((s, n) => el('section', { className: 'scene' }, el('h2', { id: `scene${n}`, tabIndex: -1 }, L(s.name)), el('p', {}, L(s.text)), ...rows.filter((_, i) => c.items[i].scene === n))) : rows));
+  $('evidence').hidden = !!c.scenes;
+  $('scenes').hidden = !c.scenes;
+  $('scenes').replaceChildren(...(c.scenes ?? []).map((s, n) => {
+    const all = c.tests.filter((x) => c.items[x.item].scene === n);
+    return el('button', { type: 'button', className: 'plain', onclick: () => { const h = $(`scene${n}`); h.focus({ preventScroll: true }); h.scrollIntoView(); } }, t('sceneAt', { name: L(s.short), n: all.filter((x) => play.done.includes(x.id)).length, all: all.length }));
+  }));
 }
 function testRow(x) {
   const block = Game.blocked(c, play.done, x.id), done = block?.why === 'done';
-  const row = el('div', { className: done ? 'test done' : 'test' }, el('h4', {}, L(x.name)), el('p', {}, L(x.info)));
+  const row = el('div', { className: done ? 'test done' : 'test' }, el('h4', {}, L(x.name)), ...(c.scenes ? [el('p', { className: 'asks' }, questionName(x.q))] : []), el('p', {}, L(x.info)));
   if (done) row.append(el('p', { className: 'result', id: `r-${x.id}`, tabIndex: -1 }, el('b', {}, t('result')), ' ', resultText(x.id)));
   else {
     row.append(el('div', { className: 'buy' }, el('button', { type: 'button', disabled: !!block, onclick: () => order(x.id) }, t('order', { n: euro(x.cost) })),
@@ -165,7 +186,7 @@ function renderReport() {
   const sent = play.sent, list = Game.valid(c, play.done), counted = Game.counted(c, play.done);
   for (const id of ['toLab', 'reportText', 'sendBar']) $(id).hidden = sent;
   $('score').hidden = !sent;
-  $('findings').replaceChildren(...play.done.map((id) => {
+  const finding = (id) => {
     const x = c.test[id], ok = list.includes(id), lr = Game.ratio(c, id), right = Game.stepOf(lr);
     const box = el('article', { className: 'sheet' }, el('h3', {}, L(x.name)), el('p', { className: 'result' }, resultText(id)));
     if (!ok) { if (sent && x.why) box.append(el('p', { className: 'why' }, L(x.why))); return box; }
@@ -178,11 +199,18 @@ function renderReport() {
       if (!counted.includes(id)) box.append(el('p', {}, t('grouped')));
     }
     return box;
-  }));
-  const all = Game.totalRatio(c, play.done), allStep = Game.stepOf(all);
-  $('total').replaceChildren(el('h2', {}, t('totalTitle')), ...(sent ? [] : [el('p', {}, t('totalText'))]), scale(t('totalTitle'), play.total, (s) => { play.total = s; changed(); }, sent ? allStep : undefined));
-  if (sent && play.total !== allStep) $('total').append(el('p', { className: 'fix' }, t('rightIs', { text: says(allStep) })));
-  if (sent) $('total').append(el('p', {}, allStep ? t('totalCalc', { n: rounded(Math.max(all, 1 / all)), h: all > 1 ? 1 : 2 }) : t('totalEven')));
+  };
+  const asked = Game.asked(c, play.done);
+  const total = (q) => {
+    const all = Game.totalRatio(c, play.done, q), step = Game.stepOf(all), title = c.scenes ? t('totalOf', { n: q + 1 }) : t('totalTitle');
+    const box = el('div', { className: 'sheet total' }, el(c.scenes ? 'h3' : 'h2', {}, title), ...(sent ? [] : [el('p', {}, t('totalText'))]), scale(title, play.totals[q], (s) => { play.totals[q] = s; changed(); }, sent ? step : undefined));
+    if (sent && play.totals[q] !== step) box.append(el('p', { className: 'fix' }, t('rightIs', { text: says(step) })));
+    if (sent) box.append(el('p', {}, step ? t('totalCalc', { n: rounded(Math.max(all, 1 / all)), h: all > 1 ? 1 : 2 }) : t('totalEven')));
+    return box;
+  };
+  $('findings').replaceChildren(...(c.scenes
+    ? c.questions.map((_, q) => { const ids = Game.about(c, play.done, q); return el('section', { className: 'question' }, el('h2', {}, questionName(q)), pairOf(q), ...ids.map(finding), asked.includes(q) ? total(q) : el('p', {}, t('notAsked'))); })
+    : [...play.done.map(finding), total(0)]));
   $('claims').replaceChildren(el('h2', {}, t('claimsTitle')), ...c.claims.map(([right, text, why], i) => {
     const options = [true, false].map((v) => el('label', {}, el('input', { type: 'radio', name: `claim${i}`, checked: play.claims[i] === v, disabled: sent, onchange: () => { play.claims[i] = v; changed(); } }), el('span', {}, t(v ? 'yes' : 'no'))));
     const set = el('fieldset', { className: 'claim' }, el('legend', {}, L(text)), el('div', { className: 'yesno' }, ...options));
@@ -194,22 +222,23 @@ function renderReport() {
 }
 function changed() { // after every answer: save, and say how much is left
   save();
-  const open = Game.valid(c, play.done).filter((id) => play.marks[id] === undefined).length + (play.total === undefined) + play.claims.filter((v) => v === null).length;
+  const open = Game.valid(c, play.done).filter((id) => play.marks[id] === undefined).length + Game.asked(c, play.done).filter((q) => play.totals[q] === undefined).length + play.claims.filter((v) => v === null).length;
   // Without a valid result there is nothing to weigh, but the rest of the report can still be handed in.
   $('send').disabled = !Game.complete(c, play);
   $('todo').textContent = open ? t('todo', { n: open }) : t('ready');
 }
 function renderScore() {
-  const { points, sum, best } = Game.score(c, play), odd = Math.sign(Game.stepOf(Game.totalRatio(c, play.done))) === (c.truth ? 1 : -1);
+  const { points, sum, best } = Game.score(c, play), odd = Game.asked(c, play.done).some((q) => Math.sign(Game.stepOf(Game.totalRatio(c, play.done, q))) === (c.truths[q] ? 1 : -1));
   $('score').replaceChildren(el('h2', {}, scoreText(sum)),
     el('dl', { className: 'points' }, ...Object.entries(points).map(([k, n]) => {
       const bar = el('i'); bar.style.width = `${(100 * n) / Game.POINTS[k]}%`;
       return el('div', {}, el('dt', {}, t('p_' + k)), el('dd', {}, el('span', { className: 'meter' }, bar), `${n} / ${Game.POINTS[k]}`));
     })),
-    el('p', {}, t('truth', { h: c.truth + 1, text: L(c.h[c.truth]) }), ' ', ...(odd ? [t('truthOdd'), ' '] : []), t('truthNote')),
+    ...(c.scenes ? [el('p', {}, t('truths')), el('ul', {}, ...c.truths.map((h, q) => el('li', {}, `${questionName(q)}${/\?$/.test(L(c.questions[q].name)) ? '' : ':'} ${L(c.questions[q].h[h])}`)))] : []),
+    el('p', {}, ...(c.scenes ? [] : [t('truth', { h: c.truths[0] + 1, text: L(c.h[c.truths[0]]) }), ' ']), ...(odd ? [t(c.scenes ? 'truthOddPack' : 'truthOdd'), ' '] : []), t('truthNote')),
     el('h3', {}, t('planTitle')),
     el('p', {}, Game.planWorth(c, Game.valid(c, play.done)) > best.worth - 1e-9 ? t('planBest') : t('planBetter', { tests: best.ids.map(name).join(', '), n: euro(best.cost) }), ' ', t('planRule')),
-    el('div', { className: 'row' }, el('button', { type: 'button', className: 'act', onclick: () => begin(Game.newCode(c.own ? c.key : c.key - 1)) }, t('again')), el('button', { type: 'button', onclick: () => show('home') }, t('others'))));
+    el('div', { className: 'row' }, el('button', { type: 'button', className: 'act', onclick: () => begin(Game.newCode(caseKey())) }, t('again')), el('button', { type: 'button', onclick: () => show('home') }, t('others'))));
   const rest = c.tests.filter((x) => !play.done.includes(x.id));
   if (rest.length) $('after').append(el('details', { className: 'sheet' }, el('summary', {}, t('skipped')), ...rest.flatMap((x) => [el('h3', {}, L(x.name)), el('p', {}, L(x.why))])));
   $('after').append(el('div', { className: 'sheet' }, el('h2', {}, t('sources')), el('p', {}, t(c.own ? 'ownInvented' : 'invented')), el('ul', {}, ...[...new Set([...c.sources, 'nfi', 'enfsi'])].map((k) => link(SOURCES[k] ?? k)))));
@@ -236,7 +265,7 @@ $('send').onclick = () => {
   if (!Game.complete(c, play)) return;
   play.sent = true;
   save();
-  const best = recall('best', {}), i = c.own ? c.key : c.key - 1;
+  const best = recall('best', {}), i = caseKey();
   best[i] = Math.max(best[i] ?? 0, Game.score(c, play).sum);
   remember('best', best);
   show('case');

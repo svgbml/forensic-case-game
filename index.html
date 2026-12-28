@@ -40,6 +40,9 @@
     </div>
     <h2 data-t="cases"></h2>
     <ol id="cases"></ol>
+    <h2 data-t="packsTitle"></h2>
+    <p data-t="packsText"></p>
+    <ol id="packs"></ol>
     <form id="codeForm">
       <label for="code" data-t="codeLabel"></label>
       <div class="row"><input id="code" autocomplete="off" spellcheck="false" maxlength="12" placeholder="3-K7PM"><button data-t="codeOpen"></button></div>
@@ -59,10 +62,8 @@
         <p class="code"><span id="caseCode"></span> <button type="button" id="copy" class="plain"></button> <button type="button" id="editThis" class="plain" data-t="edit"></button></p>
       </div>
       <p id="story"></p>
-      <dl class="hyp">
-        <div class="one"><dt data-t="h1"></dt><dd id="hyp1"></dd></div>
-        <div class="two"><dt data-t="h2"></dt><dd id="hyp2"></dd></div>
-      </dl>
+      <p id="packNote" data-t="packNote"></p>
+      <div id="questions"></div>
     </div>
 
     <div id="lab">
@@ -70,8 +71,9 @@
         <p><b id="left"></b> <span id="ofBudget"></span></p>
         <div class="meter" aria-hidden="true"><i id="meter"></i></div>
         <button type="button" id="toReport" class="act" data-t="toReport"></button>
+        <div id="scenes"></div>
       </div>
-      <h2 data-t="evidence"></h2>
+      <h2 id="evidence" data-t="evidence"></h2>
       <div id="items"></div>
     </div>
 
@@ -80,7 +82,6 @@
       <div class="head"><h2 data-t="reportTitle"></h2><button type="button" id="toLab" data-t="toLab"></button></div>
       <p id="reportText" data-t="reportText"></p>
       <div id="findings"></div>
-      <div class="sheet" id="total"></div>
       <div class="sheet" id="claims"></div>
       <div id="after"></div>
       <div class="send" id="sendBar"><button type="button" id="send" class="act" data-t="send"></button><span id="todo" role="status"></span></div>
@@ -118,6 +119,7 @@
 <script src="kit-text.js"></script>
 <script src="kit.js"></script>
 <script src="cases.js"></script>
+<script src="packs.js"></script>
 <script src="game.js"></script>
 <script src="own.js"></script>
 <script src="text.js"></script>

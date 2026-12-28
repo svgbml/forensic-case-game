@@ -4,10 +4,11 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const { execFileSync } = require('node:child_process');
 const TOOL = require('./tool.js');
-for (const f of ['kit-text', 'kit', 'cases', 'game', 'own', 'text']) require(`./${f}.js`);
+for (const f of ['kit-text', 'kit', 'cases', 'packs', 'game', 'own', 'text']) require(`./${f}.js`);
 const read = (f) => fs.readFileSync(`${__dirname}/${f}`, 'utf8');
 
-const all = (fn) => CASES.forEach((k, i) => fn(k, i, Game.open(`${i + 1}-2345`)));
+const LISTS = [...CASES.map((k, i) => [k, i]), ...PACKS.map((k, i) => [k, 'AB'[i]])];
+const all = (fn) => LISTS.forEach(([k, key]) => fn(k, key, Game.open(Game.newCode(key, () => 0))));
 const codes = (i, n) => Array.from({ length: n }, () => Game.newCode(i));
 const near = (x, border) => Math.max(x / border, border / x);
 
@@ -16,16 +17,16 @@ test('cases: chances add up to one, references exist and both languages are ther
   all((k) => {
     const ids = k.tests.map((x) => x.id);
     assert.equal(new Set(ids).size, ids.length);
-    [k.title, k.field, k.story, ...k.h, ...k.items.flatMap((x) => [x.name, x.text]), ...k.tests.flatMap((x) => [x.name, x.info, x.why, ...x.out.map((o) => o[2])]), ...k.claims.flatMap((x) => [x[1], x[2]])].forEach(pair);
+    [k.title, k.field, k.story, ...(k.questions ?? [k]).flatMap((x) => [...x.h, ...(x.name ? [x.name] : [])]), ...(k.scenes ?? []).flatMap((x) => [x.short, x.name, x.text]), ...k.items.flatMap((x) => [x.name, x.text]), ...k.tests.flatMap((x) => [x.name, x.info, x.why, ...x.out.map((o) => o[2])]), ...k.claims.flatMap((x) => [x[1], x[2]])].forEach(pair);
     for (const x of k.tests) {
       for (const h of [0, 1]) assert.ok(Math.abs(x.out.reduce((s, o) => s + o[h], 0) - 1) < 1e-9, x.id);
       assert.ok(x.out.every((o) => o[0] > 0 && o[1] > 0), x.id);
-      assert.ok(k.items[x.item] && [...(x.needs ?? []), ...(x.harms ?? []), ...(x.onlyIf ? [x.onlyIf[0]] : [])].every((n) => ids.includes(n)), x.id);
+      assert.ok(k.items[x.item] && [...(x.needs ?? []), ...(x.harms ?? []), ...(x.onlyIf ? [x.onlyIf[0]] : []), ...(x.notIf ? [x.notIf[0]] : [])].every((n) => ids.includes(n)), x.id);
       assert.equal(!!x.use, !!k.items[x.item].amount, x.id);
     }
     assert.ok(k.items.every((_, i) => k.tests.some((x) => x.item === i)));
     assert.ok(k.sources.every((s) => SOURCES[s]));
-    assert.equal(k.claims.filter((x) => x[0]).length, 2);
+    assert.equal(k.claims.filter((x) => x[0]).length, k.claims.length / 2);
   });
 });
 
@@ -55,10 +56,10 @@ test('cases: no plan does everything, and every case can be solved within its bu
 test('codes: the same code gives the same case, and results follow the chances', () => {
   assert.deepEqual(Game.open('3-K7PM').result, Game.open('3-K7PM').result);
   // Codes are shared between students: a change here means that shared codes now give another case.
-  assert.deepEqual([Game.open('1-ABCD').truth, Game.open('1-ABCD').result], [1,{"kleur":0,"dna":1,"glas":1,"vezels":1,"schoen":1,"steen":0}]);
+  assert.deepEqual([Game.open('1-ABCD').truths[0], Game.open('1-ABCD').result], [1,{"kleur":0,"dna":1,"glas":1,"vezels":1,"schoen":1,"steen":0}]);
   assert.equal(Game.readCode(' 3 k7pm'), '3-K7PM');
-  for (const bad of ['', '7-ABCD', '0-ABCD', '1-ABC', '1-ABCO', '1-ABCDE', '<b>']) assert.equal(Game.readCode(bad), null, bad);
-  const runs = codes(0, 6000).map(Game.open), guilty = runs.filter((c) => c.truth === 0);
+  for (const bad of ['', '7-ABCD', 'C-ABCD', '0-ABCD', '1-ABC', '1-ABCO', '1-ABCDE', '<b>']) assert.equal(Game.readCode(bad), null, bad);
+  const runs = codes(0, 6000).map(Game.open), guilty = runs.filter((c) => c.truths[0] === 0);
   assert.ok(Math.abs(guilty.length / runs.length - 0.5) < 0.04);
   assert.ok(Math.abs(guilty.filter((c) => c.result.glas === 0).length / guilty.length - 0.65) < 0.05);
 });
@@ -78,6 +79,26 @@ test('rules: budget, sample, order and follow-up tests', () => {
   assert.ok(!Game.bestPlan(without).ids.includes('controle'));
 });
 
+test('linked scenes: every question has a scene, tests and a result that fits its own truth', () => {
+  PACKS.forEach((k, i) => {
+    assert.ok(k.items.every((x) => k.scenes[x.scene]) && k.scenes.every((_, n) => k.items.some((x) => x.scene === n)));
+    assert.ok(k.questions.every((_, q) => k.tests.filter((x) => x.q === q).length >= 3) && k.tests.every((x) => k.questions[x.q]));
+    for (const [q] of k.questions.entries()) for (const h of [0, 1]) assert.ok(k.worlds.some((w) => w[q] === h));
+    assert.ok(k.worlds.every((w) => w.length === k.questions.length));
+    const runs = codes('AB'[i], 4000).map(Game.open);
+    k.tests.forEach((x) => [0, 1].forEach((h) => { const some = runs.filter((c) => c.truths[x.q] === h); assert.ok(Math.abs(some.filter((c) => c.result[x.id] === 0).length / some.length - x.out[0][h]) < 0.06, x.id); }));
+    assert.ok(new Set(Game.bestPlan(runs[0]).ids.map((id) => runs[0].test[id].q)).size > 1, 'the best choice looks at more than one question');
+  });
+  assert.ok(PACKS[1].worlds.every(([moved, , car]) => !(moved === 1 && car === 0)));
+  const c = codes('A', 200).map(Game.open).find((x) => x.result.bloed === 2);
+  assert.equal(Game.blocked(c, ['bloed'], 'blikje').why, 'pointless');
+  assert.equal(Game.blocked(c, [], 'blikje').why, 'first');
+  // The totals stay apart: a test for one question does not change another.
+  assert.equal(Game.totalRatio(c, ['bloed', 'glas'], 0), Game.ratio(c, 'bloed'));
+  assert.equal(Game.totalRatio(c, ['bloed', 'glas'], 1), 1);
+  assert.deepEqual(Game.asked(c, ['bloed', 'glas']), [0, 2]);
+});
+
 test('weighing: steps follow the NFI terms, and tests on one sample count once', () => {
   assert.deepEqual([1, 1.9, 2, 9.9, 10, 99, 100, 1e6, 0.51, 0.5, 0.1, 0.01].map(Game.stepOf), [0, 0, 1, 1, 2, 2, 3, 3, 0, -1, -2, -3]);
   const c = Game.open('2-2345'), done = ['bac', 'ratio', 'urine'], one = Game.counted(c, done);
@@ -87,20 +108,24 @@ test('weighing: steps follow the NFI terms, and tests on one sample count once',
 
 const perfect = (c) => {
   const done = Game.bestPlan(c).ids;
-  return { code: c.code, done, marks: Object.fromEntries(done.map((id) => [id, Game.stepOf(Game.ratio(c, id))])), total: Game.stepOf(Game.totalRatio(c, done)), claims: c.claims.map((x) => x[0]) };
+  return { code: c.code, done, marks: Object.fromEntries(done.map((id) => [id, Game.stepOf(Game.ratio(c, id))])), totals: c.questions.map((_, q) => (Game.asked(c, done).includes(q) ? Game.stepOf(Game.totalRatio(c, done, q)) : undefined)), claims: c.claims.map((x) => x[0]) };
 };
 test('score: perfect play gives 100 for any course, and luck does not matter', () => {
-  CASES.forEach((_, i) => codes(i, 25).forEach((code) => { const c = Game.open(code); assert.equal(Game.score(c, perfect(c)).sum, 100, code); }));
+  LISTS.forEach(([, i]) => codes(i, 25).forEach((code) => { const c = Game.open(code); assert.equal(Game.score(c, perfect(c)).sum, 100, code); }));
   const c = Game.open('1-2345'), p = perfect(c);
   assert.equal(Game.score(c, { ...p, claims: p.claims.map((v) => !v) }).sum, 80);
-  assert.equal(Game.score(c, { ...p, done: ['kleur'], marks: { kleur: 0 }, total: 0 }).points.choice, 0);
+  assert.equal(Game.score(c, { ...p, done: ['kleur'], marks: { kleur: 0 }, totals: [0] }).points.choice, 0);
+});
+
+test('a game saved by version 1.1 keeps its total', () => {
+  assert.deepEqual(Game.restore({ code: '1-ABCD', done: ['dna'], total: -2 }).totals, [-2]);
 });
 
 test('a saved game comes back, and damaged storage is ignored', () => {
   const p = { ...perfect(Game.open('5-ABCD')), sent: true };
   const back = Game.restore(JSON.parse(JSON.stringify(p)));
   assert.ok(back.sent);
-  assert.deepEqual([back.done, back.marks, back.total], [p.done, p.marks, p.total]);
+  assert.deepEqual([back.done, back.marks, back.totals], [p.done, p.marks, p.totals]);
   for (const bad of [null, 1, {}, { code: '9-ABCD', done: [] }, { code: '1-ABCD', done: ['x'] }, { code: '1-ABCD', done: ['dna', 'dna'] }, { code: '1-ABCD', done: ['dna', 'glas', 'vezels'] }]) assert.equal(Game.restore(bad), null);
   assert.equal(Game.restore({ code: '1-ABCD', done: ['dna'], sent: true }).sent, false);
 });

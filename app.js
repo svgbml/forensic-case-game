@@ -98,6 +98,8 @@ function renderHome() {
     el('span', { className: 'facts' }, el('span', {}, t('budgetOf', { n: euro(k.budget) })), el('span', {}, best[i] === undefined ? t('never') : t('best', { n: best[i] })))));
   $('cases').replaceChildren(...CASES.map((k, i) => row(k, i, String(i + 1))));
   $('packs').replaceChildren(...PACKS.map((k, i) => row(k, 'AB'[i], 'AB'[i])));
+  const played = [...CASES.map((k, i) => [k, i]), ...PACKS.map((k, i) => [k, 'AB'[i]])].filter(([, i]) => best[i] !== undefined); // not the person's own cases
+  showProgress($('packs'), played.map(([k, i]) => [...k.title, best[i], 100]), true);
 }
 function renderOwn(best) {
   $('ownCases').hidden = !own.length;

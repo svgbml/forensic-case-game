@@ -45,7 +45,7 @@ De antwoorden staan leesbaar in het bestand. Je eigen zaken staan alleen in je b
 | Alles samen wegen | 15 | hetzelfde, voor de vermenigvuldigde verhoudingen |
 | Zinnen in het rapport | 20 | vier zinnen: mag dit in het rapport of niet? |
 
-De vakken op de meetlat volgen de waarschijnlijkheidstermen van het NFI ([vakbijlage mitochondriaal DNA, 2025, p. 5](https://www.forensischinstituut.nl/sites/default/files/bijlage/2026-01/Vakbijlage-humaan-mitochondriaal-DNA-onderzoek-v5-2025.pdf)). Alles boven 100 keer is hier één vak. De [ENFSI-richtlijn](https://roebuckforensics.com.au/wp-content/uploads/2024/07/ENFSI-Guideline.pdf) legt uit waarom een rapport de kans op de bevinding geeft, en niet de kans op de hypothese.
+De vakken op de meetlat volgen de waarschijnlijkheidstermen van het NFI ([vakbijlage mitochondriaal DNA, 2025, p. 5](https://www.forensischinstituut.nl/vakbijlage/humaan-mitochondriaal-dna-onderzoek)). Alles boven 100 keer is hier één vak. De [ENFSI-richtlijn](https://roebuckforensics.com.au/wp-content/uploads/2024/07/ENFSI-Guideline.pdf) legt uit waarom een rapport de kans op de bevinding geeft, en niet de kans op de hypothese.
 
 ## Internet en updates
 

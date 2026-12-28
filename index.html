@@ -42,16 +42,21 @@
     <ol id="cases"></ol>
     <form id="codeForm">
       <label for="code" data-t="codeLabel"></label>
-      <div class="row"><input id="code" autocomplete="off" spellcheck="false" maxlength="8" placeholder="3-K7PM"><button data-t="codeOpen"></button></div>
+      <div class="row"><input id="code" autocomplete="off" spellcheck="false" maxlength="12" placeholder="3-K7PM"><button data-t="codeOpen"></button></div>
       <p id="codeState" role="alert"></p>
     </form>
+    <h2 data-t="ownTitle"></h2>
+    <p data-t="ownText"></p>
+    <ul id="ownCases"></ul>
+    <div class="row"><select id="copyFrom" aria-labelledby="newCase"></select><button type="button" id="newCase" data-t="newCase"></button><button type="button" id="openFile" data-t="openFile"></button><input type="file" id="files" accept=".json,application/json" multiple hidden></div>
+    <p id="ownState" role="status"></p>
   </section>
 
   <section id="case" hidden>
     <div class="file">
       <div class="head">
         <h1 id="title"></h1>
-        <p class="code"><span id="caseCode"></span> <button type="button" id="copy" class="plain"></button></p>
+        <p class="code"><span id="caseCode"></span> <button type="button" id="copy" class="plain"></button> <button type="button" id="editThis" class="plain" data-t="edit"></button></p>
       </div>
       <p id="story"></p>
       <dl class="hyp">
@@ -81,6 +86,19 @@
       <div class="send" id="sendBar"><button type="button" id="send" class="act" data-t="send"></button><span id="todo" role="status"></span></div>
     </div>
   </section>
+
+  <section id="edit" hidden>
+    <h1 data-t="editTitle"></h1>
+    <p data-t="editText"></p>
+    <div class="desk">
+      <aside class="sheet">
+        <div class="row"><button type="button" id="playOwn" class="act" data-t="playOwn"></button><button type="button" id="saveOwn" data-t="saveFile"></button></div>
+        <p id="editUndo" role="status"></p>
+        <div id="problems"></div>
+      </aside>
+      <div id="form"></div>
+    </div>
+  </section>
 </main>
 <dialog id="about" aria-labelledby="aboutTitle">
   <h2 id="aboutTitle" data-t="help"></h2>
@@ -101,7 +119,9 @@
 <script src="kit.js"></script>
 <script src="cases.js"></script>
 <script src="game.js"></script>
+<script src="own.js"></script>
 <script src="text.js"></script>
+<script src="editor.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

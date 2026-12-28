@@ -57,6 +57,57 @@ main { padding-bottom: 4rem; }
 #codeForm input { width: 9rem; min-height: 2.6rem; padding: .35rem .7rem; border: 1px solid var(--dim); border-radius: 3px; background: var(--sheet); text-transform: uppercase; }
 #codeState { color: var(--bad); }
 
+/* own cases */
+#codeForm + h2 { margin-top: 2.5rem; }
+#ownCases { list-style: none; margin: .8rem 0 1rem; padding: 0; background: var(--sheet); }
+#ownCases li { display: flex; flex-wrap: wrap; align-items: center; padding: .4rem 1.4rem .4rem 0; }
+#ownCases li + li { border-top: 1px solid var(--line); }
+#ownCases .open { flex: 1 1 20rem; display: flex; justify-content: space-between; gap: 1rem; padding: .5rem 1.4rem; border: 0; background: none; text-align: left; }
+#ownCases .open:hover { background: var(--soft); }
+#ownCases strong { display: block; font: 600 1.2rem/1.2 var(--head); }
+#copyFrom { min-height: 2.6rem; max-width: 100%; border: 1px solid var(--dim); border-radius: 3px; }
+
+/* the editor */
+.desk { display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: 1.5rem; align-items: start; margin-top: 1.2rem; }
+.desk aside { order: 1; position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow-y: auto; }
+#problems ul { margin: .4rem 0 0; padding: 0; list-style: none; }
+#problems li { margin: .5rem 0; overflow-wrap: anywhere; }
+#problems li button { display: block; padding: 0; text-align: left; }
+#problems h3 { margin-top: 1rem; }
+#editUndo:empty { display: none; }
+#form { min-width: 0; }
+#form > h2 { margin-top: 2.2rem; }
+#form > button { margin-top: .4rem; }
+.part { margin: 1rem 0; }
+.part > .plain, .editTest > .plain { margin-top: .9rem; }
+.part .plain { padding-left: 0; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1.2rem; align-items: end; }
+.pair > .plain { justify-self: start; }
+.field { display: grid; margin: .9rem 0 0; padding: 0; border: 0; min-width: 0; }
+.field > span, .field legend { padding: 0; font-weight: 600; }
+.field small { color: var(--dim); font-size: .92rem; }
+.field input:not([type=checkbox]), .field textarea, .field select { width: 100%; min-width: 0; min-height: 2.6rem; padding: .4rem .7rem; border: 1px solid var(--dim); border-radius: 3px; background: var(--back); color: inherit; font: inherit; }
+.field textarea { resize: vertical; }
+.field [aria-invalid=true] { border-color: var(--bad); outline-color: var(--bad); }
+.number input { max-width: 10rem; font-variant-numeric: tabular-nums; }
+.field.one > span { color: var(--one); }
+.field.two > span { color: var(--two); }
+.check { display: flex; gap: .6rem; align-items: baseline; padding: .2rem 0; }
+.editTest { margin-top: 1rem; padding: .8rem 1.1rem 1.1rem; border: 1px solid var(--line); border-left: 5px solid var(--mark); }
+.editTest:not([open]) { padding-bottom: .8rem; }
+.editTest h4 { margin-top: 1.4rem; }
+.more { margin-top: 1.2rem; }
+.more summary { font-size: 1.05rem; }
+.part > .row { margin-top: 1rem; }
+.out { display: grid; grid-template-columns: 1fr 1fr 1.2fr; gap: 0 1rem; align-items: end; padding-bottom: .9rem; border-bottom: 1px solid var(--line); }
+.out > :first-child, .out > .plain { grid-column: 1 / -1; }
+.out > .plain { justify-self: start; margin-top: .4rem; }
+.verdict { margin: 0; min-height: 2.6rem; display: grid; align-items: center; font-weight: 600; }
+.verdict.one { color: var(--one); }
+.verdict.two { color: var(--two); }
+.sums { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
+.good b { color: var(--good); }
+
 /* case file */
 .file { margin: 1rem 0 2rem; }
 .head { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; justify-content: space-between; align-items: baseline; }
@@ -144,6 +195,15 @@ select { min-height: 2.2rem; background: var(--sheet); }
   .purse .meter { grid-row: 2; grid-column: 1 / -1; }
   .boxes label { font-size: .7rem; letter-spacing: -.02em; }
   nav { margin-left: -.7rem; }
+  .desk { grid-template-columns: minmax(0, 1fr); }
+  .desk aside { order: 0; position: static; max-height: none; }
+  .desk .pair { grid-template-columns: 1fr; }
+  .editTest .pair .pair { grid-template-columns: 1fr 1fr; }
+  .editTest { padding-inline: .8rem; }
+  .out { grid-template-columns: 1fr 1fr; }
+  .verdict { grid-column: 1 / -1; min-height: 2rem; }
+  #ownCases li { padding: .4rem 1rem .8rem; }
+  #ownCases .open { padding: .5rem 0; }
   .boxes b { font-size: .7rem; }
   .points div { grid-template-columns: 1fr; gap: 0; }
 }

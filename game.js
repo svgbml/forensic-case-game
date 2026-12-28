@@ -11,22 +11,29 @@ globalThis.Game = (() => {
     let a = hash(seed);
     return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   }
-  const newCode = (index, rnd = Math.random) => `${index + 1}-${Array.from({ length: 4 }, () => DIGITS[Math.floor(rnd() * DIGITS.length)]).join('')}`;
+  // The part before the dash names the case: 1 to 6, or four characters made from the content of an own case.
+  // So a code only opens an own case for someone who has exactly the same version of it.
+  let own = new Map();
+  function letters(seed) { const rnd = random(seed); return Array.from({ length: 4 }, () => DIGITS[Math.floor(rnd() * DIGITS.length)]).join(''); }
+  /** Takes finished cases in the shape of CASES, and returns the key of each. */
+  function useOwn(cases) { const keys = cases.map((k) => letters(JSON.stringify(k))); own = new Map(cases.map((k, i) => [keys[i], k])); return keys; }
+  const keyOf = (code) => code.split('-')[0];
+  const newCode = (key, rnd = Math.random) => `${typeof key === 'number' ? key + 1 : key}-${Array.from({ length: 4 }, () => DIGITS[Math.floor(rnd() * DIGITS.length)]).join('')}`;
   function readCode(text) {
-    const s = text.toUpperCase().replace(/[\s-]/g, '');
-    const ok = s.length === 5 && CASES[s[0] - 1] && [...s.slice(1)].every((c) => DIGITS.includes(c));
-    return ok ? `${s[0]}-${s.slice(1)}` : null;
+    const s = text.toUpperCase().replace(/[\s-]/g, ''), key = s.slice(0, -4), rest = s.slice(-4);
+    const ok = (key.length === 1 ? CASES[key - 1] : own.has(key)) && rest.length === 4 && [...rest].every((c) => DIGITS.includes(c));
+    return ok ? `${key}-${rest}` : null;
   }
 
   // The code fixes which hypothesis is true and what every test will show, whatever order they are done in.
   function open(code) {
-    const base = CASES[code[0] - 1], truth = random(`${code} truth`)() < 0.5 ? 0 : 1, result = {};
+    const key = keyOf(code), base = own.get(key) ?? CASES[key - 1], truth = random(`${code} truth`)() < 0.5 ? 0 : 1, result = {};
     for (const t of base.tests) {
       let x = random(`${code} ${t.id}`)();
       const i = t.out.findIndex((o) => (x -= o[truth]) < 0);
       result[t.id] = i < 0 ? t.out.length - 1 : i;
     }
-    return { ...base, code, truth, result, test: Object.fromEntries(base.tests.map((t) => [t.id, t])) };
+    return { ...base, code, key, truth, result, test: Object.fromEntries(base.tests.map((t) => [t.id, t])) };
   }
 
   const spent = (c, done) => done.reduce((s, id) => s + c.test[id].cost, 0);
@@ -45,7 +52,7 @@ globalThis.Game = (() => {
   }
 
   const ratio = (c, id) => { const [a, b] = c.test[id].out[c.result[id]]; return a / b; };
-  function stepOf(lr) { const size = Math.max(lr, 1 / lr), n = LIMITS.filter((x) => size >= x).length; return lr < 1 ? -n || 0 : n; }
+  function stepOf(lr) { const size = Math.max(lr, 1 / lr) * (1 + 1e-9), n = LIMITS.filter((x) => size >= x).length; return lr < 1 ? -n || 0 : n; }
   const valid = (c, done) => done.filter((id) => !spoiledBy(c, done, id));
   /** The tests that count towards the total: of a group only the strongest. */
   function counted(c, done) {
@@ -64,7 +71,11 @@ globalThis.Game = (() => {
   /** The set of tests with the highest expected value that fits the budget and the samples, in an order that spoils nothing. */
   function bestPlan(c) {
     let best = { ids: [], worth: 0, cost: 0 };
+    const seen = new Set(); // what can still be done depends on which tests are done, not on their order
     const visit = (done) => {
+      const set = [...done].sort().join(' ');
+      if (seen.has(set)) return;
+      seen.add(set);
       const w = planWorth(c, valid(c, done)), cost = spent(c, done);
       if (w > best.worth + 1e-9 || (Math.abs(w - best.worth) < 1e-9 && cost < best.cost)) best = { ids: done, worth: w, cost };
       for (const t of c.tests) if (!blocked(c, done, t.id) && !spoiledBy(c, [...done, t.id], t.id)) visit([...done, t.id]);
@@ -104,5 +115,5 @@ globalThis.Game = (() => {
     play.sent = !!p.sent && complete(c, play);
     return play;
   }
-  return { POINTS, newCode, readCode, open, spent, sampleLeft, spoiledBy, blocked, ratio, stepOf, valid, counted, totalRatio, worth, planWorth, bestPlan, score, complete, restore };
+  return { POINTS, newCode, readCode, useOwn, open, spent, sampleLeft, spoiledBy, blocked, ratio, stepOf, valid, counted, totalRatio, worth, planWorth, bestPlan, score, complete, restore };
 })();

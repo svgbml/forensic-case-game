@@ -2,7 +2,9 @@
 
 Een spel met zes verzonnen forensische zaken. Je hebt een beperkt budget, kiest welk onderzoek je laat doen, weegt wat elke uitslag zegt en keurt het rapport. De score gaat over je redenering, niet over wie het deed.
 
-*English: a game with six invented forensic cases. Choose tests within a budget, weigh the results against two hypotheses and approve the report. Use the English button at the top right.*
+Je kunt ook zelf zaken maken en delen.
+
+*English: a game with six invented forensic cases, and an editor to make and share your own. Choose tests within a budget, weigh the results against two hypotheses and approve the report. Use the English button at the top right.*
 
 <!-- screenshots:start -->
 <img src="docs/screenshots/case.png" alt="Een zaak met twee hypothesen, het budget en de sporen" width="1200">
@@ -23,6 +25,16 @@ Installeren is niet nodig.
 - Monsters raken op, en in de verkeerde volgorde wist het ene onderzoek het spoor voor het andere
 - Nabespreking met de berekening per uitslag, de betere onderzoekskeuze en bronnen om verder te lezen
 - Je voortgang en beste scores blijven bewaard in je browser
+- Zelf zaken maken en als bestand delen
+
+## Zelf een zaak maken
+
+1. Kies onderaan de startpagina *Nieuwe zaak maken*. Je kunt leeg beginnen of met een kopie van een bestaande zaak.
+2. Vul het verhaal, de twee hypothesen, de sporen, de onderzoeken met hun kansen en de zinnen voor het rapport in. Het spel laat bij elke uitslag zien welk vak op de meetlat juist is, en noemt wat nog ontbreekt.
+3. Klik op *Speel deze zaak* om te testen, en op *Bewaar als bestand* om te delen.
+4. De ander opent het bestand met *Zaakbestand openen* of sleept het naar het venster. Met dezelfde zaakcode, zoals `Q8RT-K7PM`, krijgen jullie ook dezelfde uitslagen. De code past alleen bij precies dezelfde versie van de zaak.
+
+De antwoorden staan leesbaar in het bestand. Je eigen zaken staan alleen in je browser, dus een bestand is ook je reservekopie. Een eigen zaak heeft één taal, hoogstens 8 sporen en 12 onderzoeken.
 
 ## Hoe de score werkt
 
@@ -49,7 +61,7 @@ Het spel stuurt niets over jou of je antwoorden weg. Het kijkt hoogstens één k
 
 ## Voor ontwikkelaars
 
-JavaScript in één HTML-bestand, omdat het spel dan op elke computer opent zonder installatie. Er zijn geen dependencies. `cases.js` bevat de zaken, `game.js` de spelregels, `app.js` het scherm en `text.js` de overige teksten. De bestanden die met `kit` beginnen komen uit [tool-starter](https://github.com/svgbml/tool-starter).
+JavaScript in één HTML-bestand, omdat het spel dan op elke computer opent zonder installatie. Er zijn geen dependencies. `cases.js` bevat de zaken, `game.js` de spelregels, `app.js` het scherm, `own.js` de controle en het bestand van eigen zaken, `editor.js` de zaakmaker en `text.js` de overige teksten. De bestanden die met `kit` beginnen komen uit [tool-starter](https://github.com/svgbml/tool-starter).
 
 ```
 node --test       # tests
@@ -57,6 +69,6 @@ node build.js     # maakt dist/Forensic-Case-Game.html
 node look.js      # speelt een zaak in een browser en maakt schermafbeeldingen (heeft Playwright nodig)
 ```
 
-Een zaak toevoegen: zet die achteraan in `CASES`. De tests controleren of de kansen kloppen, of de getallen in de tekst staan en of het budget krap genoeg is. Andere kansen in een bestaande zaak veranderen het verloop van codes die al gedeeld zijn.
+Een zaak toevoegen aan het spel zelf: zet die achteraan in `CASES`. De tests controleren of de kansen kloppen, of de getallen in de tekst staan en of het budget krap genoeg is. Andere kansen in een bestaande zaak veranderen het verloop van codes die al gedeeld zijn.
 
 Nieuwe versie uitbrengen: verhoog `version` in `tool.js` en start bij *Actions* de workflow *Release*. Die maakt de release en zet het programma op de branch `program`, waar de updater kijkt. De updater werkt alleen als de repository openbaar is.

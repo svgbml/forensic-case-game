@@ -4,7 +4,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const { execFileSync } = require('node:child_process');
 const TOOL = require('./tool.js');
-for (const f of ['kit-text', 'kit', 'cases', 'game', 'text']) require(`./${f}.js`);
+for (const f of ['kit-text', 'kit', 'cases', 'game', 'own', 'text']) require(`./${f}.js`);
 const read = (f) => fs.readFileSync(`${__dirname}/${f}`, 'utf8');
 
 const all = (fn) => CASES.forEach((k, i) => fn(k, i, Game.open(`${i + 1}-2345`)));
@@ -105,6 +105,89 @@ test('a saved game comes back, and damaged storage is ignored', () => {
   assert.equal(Game.restore({ code: '1-ABCD', done: ['dna'], sent: true }).sent, false);
 });
 
+// ---------- own cases ----------
+const copy = (i = 0, l = 0) => Own.copyOf(CASES[i], l);
+const errors = (k) => Own.check(k).filter((x) => !x.tip).map((x) => `${x.path} ${x.key}`);
+
+test('own cases: a copy of every built-in case is complete and plays the same', () => {
+  CASES.forEach((base, i) => [0, 1].forEach((l) => {
+    const k = copy(i, l);
+    assert.ok(Own.check(k).every((x) => x.key === 'w_unsaid'), base.title[l]); // two tests give a chance in words
+    const [key] = Game.useOwn([Own.compile(k)]), mine = Game.open(`${key}-2345`), open = Game.open(`${i + 1}-2345`);
+    const real = { ...open, tests: [...open.tests].sort((x, y) => x.item - y.item) }; // the editor keeps the tests of one item together
+    assert.equal(mine.title, base.title[l]);
+    mine.tests.forEach((x, n) => { assert.equal(x.item, real.tests[n].item); x.out.forEach((o, m) => [0, 1].forEach((h) => assert.ok(Math.abs(o[h] - real.tests[n].out[m][h]) < 1e-12))); });
+    assert.equal(Math.round(Game.planWorth(mine, Game.bestPlan(mine).ids) * 1e6), Math.round(Game.planWorth(real, Game.bestPlan({ ...real, result: Object.fromEntries(real.tests.map((x, n) => [x.id, mine.result[`t${n + 1}`]])) }).ids) * 1e6));
+    codes(key, 10).forEach((code) => { const c = Game.open(code); assert.equal(Game.score(c, perfect(c)).sum, 100, code); assert.ok(Game.restore({ ...perfect(c), sent: true }).sent); });
+  }));
+  Game.useOwn([]);
+});
+
+test('own cases: a file brings back the same case and code, and an edit changes the code', () => {
+  const k = copy(5), back = Own.unpack(Own.pack(k));
+  assert.deepEqual(back, k);
+  assert.deepEqual(Own.clean(back), back);
+  const [a, b] = Game.useOwn([Own.compile(k), Own.compile(back)]);
+  assert.equal(a, b);
+  assert.equal(Game.readCode(`${a.toLowerCase()} k7pm`), `${a}-K7PM`);
+  back.title += '!';
+  assert.notEqual(Game.useOwn([Own.compile(back)])[0], a);
+  assert.equal(Game.readCode(`${a}-K7PM`), null);
+  Game.useOwn([]);
+  // Files are shared between students: a change here means that shared codes no longer fit shared files.
+  assert.equal(Game.useOwn([Own.compile(copy(0))])[0], '7DR8');
+  Game.useOwn([]);
+});
+
+test('own cases: other files are refused, and damaged ones never break the rules', () => {
+  for (const s of ['', 'x', 'null', '[]', '{}', '{"type":"forensic-case-game","version":1}', '{"type":"other","version":1,"case":{}}']) assert.throws(() => Own.unpack(s), /f_other/, s);
+  assert.throws(() => Own.unpack('{"type":"forensic-case-game","version":2,"case":{}}'), /f_newer/);
+  const bad = [null, 5, 'x', [], {}, -1, 1e99, NaN, '__proto__', [null, {}], { length: 3 }];
+  const swap = (v, n) => { // puts something odd at place n of the tree
+    let count = 0;
+    const go = (x) => (count++ === n ? bad[n % bad.length] : Array.isArray(x) ? x.map(go) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([a, b]) => [a, go(b)])) : x);
+    return go(v);
+  };
+  for (let n = 0; n < 400; n++) {
+    const k = Own.clean(swap(copy(n % 6), n));
+    if (!Own.ready(k)) continue;
+    const c = Game.open(`${Game.useOwn([Own.compile(k)])[0]}-2345`);
+    assert.equal(Game.score(c, perfect(c)).sum, 100, String(n));
+  }
+  for (const x of bad) assert.ok(!Own.ready(Own.clean(x)));
+  Game.useOwn([]);
+});
+
+test('own cases: the check finds every mistake', () => {
+  const after = (edit) => { const k = copy(); edit(k); return errors(k); };
+  assert.ok(errors(Own.blank()).length > 8);
+  assert.deepEqual(after((k) => { k.title = ' '; }), ['title e_empty']);
+  assert.deepEqual(after((k) => { k.tests[1].out[0].a = 80; }), ['tests.1.out.0.a e_sum']);
+  assert.deepEqual(after((k) => { k.tests[1].out[1].b = 0; }), ['tests.1.out.1.b e_zero']);
+  assert.deepEqual(after((k) => { k.tests[0].needs = ['t2']; k.tests[1].needs = ['t1']; }), ['tests.0.needs e_circle', 'tests.1.needs e_circle']);
+  assert.deepEqual(after((k) => { k.tests[5].cost = 2000; }), ['tests.5.cost e_dear']);
+  assert.deepEqual(after((k) => { k.tests[1].needs = ['t1']; k.items[0].amount = 1; }), ['tests.1.use e_sample']);
+  assert.deepEqual(after((k) => { k.tests[1].needs = ['t1']; k.tests[0].harms = ['t2']; }), ['tests.1.needs e_harm']);
+  assert.deepEqual(after((k) => { k.sources[0].url = 'javascript:alert(1)'; }), ['sources.0.url e_url']);
+  assert.deepEqual(after((k) => { k.tests.forEach((x) => x.out.forEach((o) => { o.b = o.a; })); }), ['tests.0.out.0.a e_useless']);
+  const tips = (edit) => { const k = copy(); k.tests.splice(5, 1); k.items.splice(3, 1); edit(k); return Own.check(k).map((x) => `${x.path} ${x.key} ${x.vars.list ?? ''}`.trim()); };
+  assert.deepEqual(tips((k) => { k.budget = 5000; }), ['budget w_budget']);
+  assert.deepEqual(tips((k) => { k.tests[2].info = 'Bij 65 van de 100.'; }), ['tests.2.info w_unsaid 1,99']);
+  assert.deepEqual(tips((k) => { k.tests[2].out[0].b = 32; k.tests[2].out[1].b = 68; k.tests[2].info = '65 en 32'; }), ['tests.2.out.0.a w_edge', 'tests.2.out.1.a w_edge']);
+  assert.deepEqual(tips((k) => { k.tests[2].out[0].b = 0.01; k.tests[2].out[1].b = 99.99; k.tests[2].info = '65 van de 100, en 1 van de 10.000'; }), []);
+});
+
+test('weighing: a ratio of exactly 10 is not lost in rounding, and a full case is worked out quickly', () => {
+  for (const [a, b] of [[70, 7], [60, 6], [30, 3], [20, 0.2]]) assert.equal(Game.stepOf((a / 100) / (b / 100)), a / b === 10 ? 2 : 3);
+  const k = copy(1), x = k.tests[0];
+  k.tests = Array.from({ length: 12 }, (_, i) => ({ ...x, id: `t${i + 1}`, item: 1, group: 0, cost: 10 }));
+  k.items = [k.items[1]]; k.tests.forEach((o) => { o.item = 0; });
+  const c = Game.open(`${Game.useOwn([Own.compile(Own.clean(k))])[0]}-2345`), start = performance.now();
+  assert.equal(Game.bestPlan(c).ids.length, 12);
+  assert.ok(performance.now() - start < 2000);
+  Game.useOwn([]);
+});
+
 // ---------- the same in every tool: keep these ----------
 
 test('tables: separators, quotes and numbers', () => {
@@ -124,13 +207,13 @@ test('Dutch and English have the same texts, and every text that is used exists'
       assert.equal(Array.isArray(T.nl[k]) && T.nl[k].length, Array.isArray(T.en[k]) && T.en[k].length, k);
     }
   }
-  const source = read('index.html') + read('app.js') + read('kit.js');
+  const source = read('index.html') + read('app.js') + read('editor.js') + read('kit.js');
   for (const [, k] of source.matchAll(/(?:data-t="|\bt\(')(\w+)["']/g)) if (!k.endsWith('_')) assert.ok(k in TEXT.nl || k in KIT_TEXT.nl, k);
 });
 
 test('every element that the code asks for is on the page', () => {
   const html = read('index.html');
-  for (const [, id] of (read('app.js') + read('kit.js')).matchAll(/\$\('([\w-]+)'\)/g)) if (!['files', 'hint'].includes(id)) assert.ok(html.includes(`id="${id}"`), id); // those two are for tools that open files
+  for (const [, id] of (read('app.js') + read('editor.js') + read('kit.js')).matchAll(/\$\('([\w-]+)'\)/g)) if (!['hint'].includes(id)) assert.ok(html.includes(`id="${id}"`), id); // for tools with a drop area
 });
 
 test('the build is one file that loads nothing from elsewhere', () => {

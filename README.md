@@ -72,4 +72,4 @@ node look.js      # speelt een zaak in een browser en maakt schermafbeeldingen (
 
 Een zaak toevoegen aan het spel zelf: zet die achteraan in `CASES`. De tests controleren of de kansen kloppen, of de getallen in de tekst staan en of het budget krap genoeg is. Andere kansen in een bestaande zaak veranderen het verloop van codes die al gedeeld zijn.
 
-Nieuwe versie uitbrengen: verhoog `version` in `tool.js` en start bij *Actions* de workflow *Release*. Die maakt de release en zet het programma op de branch `program`, waar de updater kijkt. De updater werkt alleen als de repository openbaar is.
+Nieuwe versie uitbrengen: verhoog `version` in `tool.js`, schrijf in `RELEASE.md` wat er nieuw is en start bij *Actions* de workflow *Release*. Die maakt de release en zet het programma op de branch `program`, waar de updater kijkt. De updater werkt alleen als de repository openbaar is.
